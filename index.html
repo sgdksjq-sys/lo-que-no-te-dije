@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lo Que No Dije – Migas de Pan</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300;1,600&family=Outfit:wght@200;300;400&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --gold: #c9a84c;
+      --gold-light: #f0d080;
+      --gold-dim: rgba(201,168,76,0.18);
+      --cream: #f5f0e8;
+      --deep: #0d0b08;
+      --mid: #1a1610;
+      --text-muted: rgba(245,240,232,0.38);
+      --text-sub: rgba(245,240,232,0.6);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { font-size: 16px; }
+
+    body {
+      min-height: 100dvh;
+      background: var(--deep);
+      font-family: 'Outfit', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      color: var(--cream);
+    }
+
+    /* ── CANVAS BG ── */
+    #bg {
+      position: fixed; inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── GRAIN OVERLAY ── */
+    .grain {
+      position: fixed; inset: -200%;
+      width: 400%; height: 400%;
+      pointer-events: none; z-index: 1; opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      animation: grainmove 0.4s steps(1) infinite;
+    }
+    @keyframes grainmove {
+      0%{transform:translate(0,0)} 10%{transform:translate(-2%,-3%)} 20%{transform:translate(3%,1%)} 30%{transform:translate(-1%,4%)} 40%{transform:translate(4%,-2%)} 50%{transform:translate(-3%,2%)} 60%{transform:translate(2%,3%)} 70%{transform:translate(-4%,-1%)} 80%{transform:translate(1%,-4%)} 90%{transform:translate(-2%,2%)} 100%{transform:translate(3%,-3%)}
+    }
+
+    /* ── SHARED WRAPPER ── */
+    .screen {
+      position: relative; z-index: 2;
+      width: 100%; min-height: 100dvh;
+      display: flex; align-items: center; justify-content: center;
+      padding: clamp(1.5rem, 5vw, 3rem);
+    }
+
+    /* ══════════════ LOCK SCREEN ══════════════ */
+    #lockScreen { display: flex; }
+
+    .lock-inner {
+      width: 100%;
+      max-width: 440px;
+      text-align: center;
+    }
+
+    /* Decorative top line */
+    .deco-line {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 2.4rem;
+      opacity: 0.4;
+    }
+    .deco-line::before, .deco-line::after {
+      content: ''; flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+    .deco-line::after { background: linear-gradient(90deg, var(--gold), transparent); }
+    .deco-line span { font-size: 18px; }
+
+    .lock-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.6rem, 9vw, 4.5rem);
+      font-weight: 300;
+      line-height: 1;
+      color: var(--cream);
+      letter-spacing: -0.5px;
+      margin-bottom: 0.15rem;
+    }
+
+    .lock-title em {
+      font-style: italic;
+      color: var(--gold-light);
+      display: block;
+    }
+
+    .lock-artist {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 200;
+      font-size: clamp(0.65rem, 2vw, 0.75rem);
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 3rem;
+      margin-top: 0.5rem;
+    }
+
+    /* Lock input group */
+    .input-group { position: relative; margin-bottom: 0.6rem; }
+
+    .pw-label {
+      display: block;
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.6rem;
+      font-weight: 300;
+    }
+
+    .pw-input {
+      width: 100%;
+      padding: 0.85rem 1.2rem;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(201,168,76,0.2);
+      border-radius: 3px;
+      color: var(--gold-light);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem;
+      font-style: italic;
+      text-align: center;
+      letter-spacing: 0.15em;
+      outline: none;
+      transition: border-color 0.35s, box-shadow 0.35s, background 0.35s;
+    }
+    .pw-input::placeholder { color: rgba(201,168,76,0.25); font-size: 1rem; }
+    .pw-input:focus {
+      border-color: rgba(201,168,76,0.55);
+      background: rgba(201,168,76,0.04);
+      box-shadow: 0 0 0 3px rgba(201,168,76,0.06), 0 8px 32px rgba(0,0,0,0.3);
+    }
+
+    .error-msg {
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: rgba(255,150,100,0.65);
+      min-height: 1.2rem;
+      margin-bottom: 1rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+      text-transform: uppercase;
+    }
+    .error-msg.show { opacity: 1; }
+
+    .btn-enter {
+      width: 100%;
+      padding: 0.9rem 1.5rem;
+      background: linear-gradient(135deg, rgba(201,168,76,0.12), rgba(201,168,76,0.06));
+      border: 1px solid rgba(201,168,76,0.35);
+      border-radius: 3px;
+      color: var(--gold-light);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 300;
+      font-size: 0.8rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.35s;
+    }
+    .btn-enter:hover {
+      background: linear-gradient(135deg, rgba(201,168,76,0.22), rgba(201,168,76,0.12));
+      border-color: rgba(201,168,76,0.65);
+      box-shadow: 0 0 28px rgba(201,168,76,0.12);
+      color: #fff;
+    }
+    .btn-enter:active { transform: scale(0.985); }
+
+    .lock-hint {
+      margin-top: 1.8rem;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      color: var(--text-muted);
+      opacity: 0.5;
+    }
+
+    /* ══════════════ MUSIC SCREEN ══════════════ */
+    #musicScreen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .music-inner {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* Top badge */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0.3rem 0.9rem;
+      border: 1px solid rgba(201,168,76,0.2);
+      border-radius: 999px;
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+      animation: fadeUp 0.7s ease forwards; opacity: 0;
+    }
+    .badge-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--gold);
+      animation: blink 2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+    /* Main title */
+    .main-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: clamp(3rem, 12vw, 7rem);
+      line-height: 0.92;
+      color: var(--cream);
+      margin-bottom: 0.4rem;
+      animation: fadeUp 0.7s 0.1s ease forwards; opacity: 0;
+    }
+    .main-title em {
+      font-style: italic;
+      color: var(--gold-light);
+      display: block;
+    }
+
+    .sub-artist {
+      font-weight: 200;
+      font-size: clamp(0.6rem, 2vw, 0.72rem);
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 2.5rem;
+      animation: fadeUp 0.7s 0.2s ease forwards; opacity: 0;
+    }
+
+    /* Lyric strip */
+    .lyric-strip {
+      border-left: 1px solid rgba(201,168,76,0.25);
+      padding: 1.2rem 1.4rem;
+      margin-bottom: 2.5rem;
+      text-align: left;
+      animation: fadeUp 0.7s 0.3s ease forwards; opacity: 0;
+    }
+    .lyric-strip p {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(1rem, 3vw, 1.25rem);
+      color: var(--text-sub);
+      line-height: 2;
+      font-weight: 300;
+    }
+    .lyric-strip p strong {
+      color: var(--cream);
+      font-weight: 600;
+    }
+
+    /* Waveform */
+    .waveform {
+      display: flex;
+      align-items: center;
+      gap: clamp(2px, 0.6vw, 5px);
+      height: 48px;
+      margin-bottom: 2rem;
+      animation: fadeUp 0.7s 0.4s ease forwards; opacity: 0;
+    }
+    .wv {
+      flex: 1;
+      max-width: 6px;
+      border-radius: 3px;
+      background: linear-gradient(to top, var(--gold) 0%, var(--gold-light) 100%);
+      animation: wvq ease-in-out infinite alternate;
+    }
+    .wv:nth-child(odd)  { opacity: 0.5; }
+    .wv:nth-child(even) { opacity: 0.85; }
+    .wv:nth-child(1){animation-duration:.52s;animation-delay:0s}
+    .wv:nth-child(2){animation-duration:.71s;animation-delay:.08s}
+    .wv:nth-child(3){animation-duration:.44s;animation-delay:.16s}
+    .wv:nth-child(4){animation-duration:.83s;animation-delay:.04s}
+    .wv:nth-child(5){animation-duration:.58s;animation-delay:.24s}
+    .wv:nth-child(6){animation-duration:.66s;animation-delay:.12s}
+    .wv:nth-child(7){animation-duration:.49s;animation-delay:.20s}
+    .wv:nth-child(8){animation-duration:.77s;animation-delay:.06s}
+    .wv:nth-child(9){animation-duration:.61s;animation-delay:.18s}
+    .wv:nth-child(10){animation-duration:.88s;animation-delay:.10s}
+    .wv:nth-child(11){animation-duration:.54s;animation-delay:.28s}
+    .wv:nth-child(12){animation-duration:.73s;animation-delay:.14s}
+    .wv:nth-child(13){animation-duration:.47s;animation-delay:.22s}
+    .wv:nth-child(14){animation-duration:.81s;animation-delay:.02s}
+    .wv:nth-child(15){animation-duration:.59s;animation-delay:.30s}
+    .wv:nth-child(16){animation-duration:.68s;animation-delay:.08s}
+    .wv:nth-child(17){animation-duration:.51s;animation-delay:.18s}
+    .wv:nth-child(18){animation-duration:.76s;animation-delay:.12s}
+    .wv:nth-child(19){animation-duration:.63s;animation-delay:.26s}
+    .wv:nth-child(20){animation-duration:.85s;animation-delay:.04s}
+    @keyframes wvq { from{height:4px} to{height:42px} }
+
+    /* Audio player */
+    .player-wrap {
+      margin-bottom: 2rem;
+      animation: fadeUp 0.7s 0.5s ease forwards; opacity: 0;
+    }
+    audio {
+      width: 100%;
+      border-radius: 4px;
+      filter: invert(1) sepia(1) saturate(2) hue-rotate(5deg);
+    }
+
+    /* Meta row */
+    .meta-row {
+      display: flex;
+      gap: clamp(0.8rem, 3vw, 2rem);
+      flex-wrap: wrap;
+      padding-top: 1.5rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      animation: fadeUp 0.7s 0.65s ease forwards; opacity: 0;
+    }
+    .meta-pill {
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .meta-label {
+      font-size: 0.58rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .meta-val {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.05rem;
+      font-style: italic;
+      color: rgba(201,168,76,0.7);
+    }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(18px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 480px) {
+      .lyric-strip p { font-size: 1rem; line-height: 1.9; }
+      .main-title { font-size: clamp(2.8rem, 14vw, 5rem); }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+<div class="grain"></div>
+
+<!-- ══ LOCK SCREEN ══ -->
+<div id="lockScreen" class="screen">
+  <div class="lock-inner">
+    <div class="deco-line"><span>♪</span></div>
+
+    <h1 class="lock-title">
+      Lo Que<br>
+      <em>No Dije</em>
+    </h1>
+    <p class="lock-artist">Migas de Pan</p>
+
+    <label class="pw-label" for="pwInput">Contraseña</label>
+    <div class="input-group">
+      <input class="pw-input" id="pwInput" type="text" placeholder="escribe aquí…" autocomplete="off"/>
+    </div>
+    <div class="error-msg" id="errorMsg">esa no es la clave</div>
+    <button class="btn-enter" onclick="checkPassword()">Entrar</button>
+
+    <p class="lock-hint">solo para quien sabe</p>
+  </div>
+</div>
+
+<!-- ══ MUSIC SCREEN ══ -->
+<div id="musicScreen" class="screen">
+  <div class="music-inner">
+    <div class="badge">
+      <span class="badge-dot"></span>
+      Reproduciendo ahora
+    </div>
+
+    <h1 class="main-title">
+      Lo Que<br>
+      <em>No Dije</em>
+    </h1>
+    <p class="sub-artist">Migas de Pan · Single</p>
+
+    <div class="lyric-strip">
+      <p>"Hoy te pienso otra vez…</p>
+      <p>sin quererlo…</p>
+      <p>y aunque intento seguir…</p>
+      <p><strong>no puedo hacerlo…"</strong></p>
+    </div>
+
+    <div class="waveform">
+      <div class="wv"></div><div class="wv"></div><div class="wv"></div><div class="wv"></div>
+      <div class="wv"></div><div class="wv"></div><div class="wv"></div><div class="wv"></div>
+      <div class="wv"></div><div class="wv"></div><div class="wv"></div><div class="wv"></div>
+      <div class="wv"></div><div class="wv"></div><div class="wv"></div><div class="wv"></div>
+      <div class="wv"></div><div class="wv"></div><div class="wv"></div><div class="wv"></div>
+    </div>
+
+    <div class="player-wrap">
+      <audio controls autoplay>
+        <source src="Lo que no dije.mp3" type="audio/mpeg"/>
+      </audio>
+    </div>
+
+    <div class="meta-row">
+      <div class="meta-pill"><span class="meta-label">BPM</span><span class="meta-val">84</span></div>
+      <div class="meta-pill"><span class="meta-label">Tiempo</span><span class="meta-val">3/4</span></div>
+      <div class="meta-pill"><span class="meta-label">Clave</span><span class="meta-val">Em</span></div>
+      <div class="meta-pill"><span class="meta-label">Estilo</span><span class="meta-val">Acústico</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── BACKGROUND ── */
+const canvas = document.getElementById('bg');
+const ctx = canvas.getContext('2d');
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+resize(); window.addEventListener('resize', resize);
+
+// Particles
+const pts = Array.from({length:55}, () => ({
+  x: Math.random(), y: Math.random(),
+  r: Math.random() * 1.4 + 0.2,
+  vx: (Math.random() - 0.5) * 0.00015,
+  vy: (Math.random() - 0.5) * 0.00015,
+  phase: Math.random() * Math.PI * 2,
+  speed: 0.006 + Math.random() * 0.008
+}));
+
+// Embers / sparks
+const embers = Array.from({length:18}, () => ({
+  x: Math.random(), y: Math.random(),
+  r: Math.random() * 1.8 + 0.5,
+  vy: -(Math.random() * 0.0008 + 0.0003),
+  a: Math.random() * 0.4 + 0.1,
+  phase: Math.random() * Math.PI * 2
+}));
+
+let t = 0;
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  t += 0.008;
+
+  // Deep radial bg
+  const g = ctx.createRadialGradient(canvas.width*.5, canvas.height*.6, 0, canvas.width*.5, canvas.height*.5, canvas.width*.9);
+  g.addColorStop(0, 'rgba(40,28,8,0.55)');
+  g.addColorStop(0.5, 'rgba(15,10,4,0.45)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // Gold glow blob bottom center
+  const blob = ctx.createRadialGradient(canvas.width*.5, canvas.height*.92, 0, canvas.width*.5, canvas.height*.92, canvas.width*.35);
+  blob.addColorStop(0, 'rgba(180,130,40,0.07)');
+  blob.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = blob; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // Stars/dust
+  pts.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = 1; if (p.x > 1) p.x = 0;
+    if (p.y < 0) p.y = 1; if (p.y > 1) p.y = 0;
+    const alpha = 0.08 + 0.22 * (0.5 + 0.5 * Math.sin(t * p.speed + p.phase));
+    ctx.beginPath();
+    ctx.arc(p.x * canvas.width, p.y * canvas.height, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(220,190,100,${alpha})`;
+    ctx.fill();
+  });
+
+  // Rising embers
+  embers.forEach(e => {
+    e.y += e.vy;
+    if (e.y < -0.05) { e.y = 1.05; e.x = Math.random(); }
+    const alpha = e.a * (0.5 + 0.5 * Math.sin(t * 2 + e.phase)) * (1 - (1 - e.y) * 2);
+    if (alpha <= 0) return;
+    ctx.beginPath();
+    ctx.arc(e.x * canvas.width, e.y * canvas.height, e.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,210,80,${Math.max(0,alpha)})`;
+    ctx.fill();
+  });
+
+  // Subtle horizontal lines (like vinyl grooves)
+  for (let i = 0; i < 4; i++) {
+    const y = (i / 4) * canvas.height;
+    ctx.beginPath();
+    ctx.moveTo(0, y + Math.sin(t * 0.3 + i) * 8);
+    ctx.lineTo(canvas.width, y + Math.sin(t * 0.3 + i + 0.5) * 8);
+    ctx.strokeStyle = 'rgba(201,168,76,0.025)';
+    ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* ── PASSWORD ── */
+function checkPassword() {
+  const val = document.getElementById('pwInput').value.trim();
+  const err = document.getElementById('errorMsg');
+  if (['leo','Leo','LEO'].includes(val)) {
+    document.getElementById('lockScreen').style.display = 'none';
+    const ms = document.getElementById('musicScreen');
+    ms.style.display = 'flex';
+  } else {
+    err.classList.add('show');
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+document.getElementById('pwInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkPassword();
+  document.getElementById('errorMsg').classList.remove('show');
+});
+</script>
+</body>
+</html>
